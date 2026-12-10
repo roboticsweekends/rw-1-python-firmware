@@ -20,7 +20,7 @@ from adafruit_httpserver import (
     Websocket,
 )
 
-FIRMWARE = "guide-8"
+FIRMWARE = "guide-9"
 WWW = "/www"
 MAX_CLIENTS = 2             # WebSocket connections at once
 MAX_PENDING = 200_000       # bytes of controller files kept in memory for an update
@@ -39,6 +39,12 @@ TELEMETRY_FIELDS = (
     "rpm_l", "rpm_r",         # measured wheel speeds, RPM
     "duty_l", "duty_r",       # motor duty, % of full PWM
     "pos_l", "pos_r",         # encoder counts
+    "gyro_rate", "gyro_bias", # gyro turn rate minus bias, and the bias, deg/s
+    "heading_enc", "heading_gyro", "heading_fused",   # deg, counter-clockwise +
+    "slip",                   # 1 while the slip flag is up
+    "x", "y",                 # position, m, moved by the heading_source heading
+    "gyro_status",            # bits: 1 read failed, 2 no gyro, 4 bias settling
+    "temp_c",                 # gyro chip temperature, deg C
 )
 
 
@@ -106,12 +112,14 @@ class WebApp:
     :param drive: drive.Drive.
     :param remote: remote.Remote.
     :param wifi: wifi_setup.WifiSetup.
+    :param pose: pose.Pose.
     """
 
-    def __init__(self, pool, cfg, controller, drive, remote, wifi):
+    def __init__(self, pool, cfg, controller, drive, remote, wifi, pose):
         self.cfg = cfg
         self.controller = controller
         self.drive = drive
+        self.pose = pose
         self.remote = remote
         self.wifi = wifi
         self.clients = []
@@ -130,7 +138,6 @@ class WebApp:
         # controller board stops the motors after LINK_TIMEOUT (0.3 s)
         self.server.socket_timeout = 0.1
         self._add_routes()
-        controller.on_telemetry = self._on_telemetry
 
     def start(self, port=80):
         # 0.0.0.0: answer on both the access point and the home network
@@ -162,10 +169,12 @@ class WebApp:
 
     # --- telemetry ---------------------------------------------------------
 
-    def _on_telemetry(self):
-        """Called by the controller link for every telemetry frame."""
+    def add_sample(self):
+        """Add one telemetry sample: call it for every telemetry frame, after pose.update()."""
         c = self.controller
         d = self.drive
+        p = self.pose
+        f = p.filter
         v, w = d.kin.body_speed(c.rpm_left, c.rpm_right)
         sample = [
             c.ms,
@@ -175,6 +184,11 @@ class WebApp:
             round(c.rpm_left, 2), round(c.rpm_right, 2),
             round(c.duty_left, 2), round(c.duty_right, 2),
             c.pos_left, c.pos_right,
+            round(f.rate, 3), round(f.bias, 4),
+            round(f.heading_enc, 3), round(f.heading_gyro, 3), round(f.heading_fused, 3),
+            1 if f.slip else 0,
+            round(p.x, 4), round(p.y, 4),
+            p.gyro_status, round(c.temperature, 2),
         ]
         self.latest = sample
         if self.clients:
@@ -195,6 +209,7 @@ class WebApp:
                 "ok": self.controller.ok,
                 "firmware": self.controller.firmware,
                 "timeouts": self.controller.timeouts,
+                "imu": self.controller.imu,
             },
             "limits": {"v_max": round(v_max, 3), "w_max": round(w_max, 3)},
             "telemetry_fields": TELEMETRY_FIELDS,
@@ -212,6 +227,8 @@ class WebApp:
             "ip": self.wifi.ip_client(),
             "timeouts": self.controller.timeouts,
             "clients": len(self.clients),
+            "pass_max_ms": self.controller.pass_max_ms,
+            "gyro_errors": self.controller.gyro_errors,
         }
 
     def params(self):
@@ -390,6 +407,11 @@ class WebApp:
         def get_telemetry(request):
             sample = self.latest or [None] * len(TELEMETRY_FIELDS)
             return JSONResponse(request, dict(zip(TELEMETRY_FIELDS, sample)))
+
+        @server.route("/api/pose/reset", POST)
+        def pose_reset(request):
+            self.pose.reset()
+            return JSONResponse(request, {"ok": True})
 
         @server.route("/api/drive", POST)
         def post_drive(request):

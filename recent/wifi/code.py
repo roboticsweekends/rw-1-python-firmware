@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """
 RW-1 Wi-Fi board: drive the robot from a phone or a PC over Wi-Fi.
-Runs the web server and the kinematics and sends wheel targets to the
-controller board. Runs lib/update_self.py instead during a code update.
+Runs the web server, the kinematics and the pose (wheel odometry plus gyro)
+and sends wheel targets to the controller board. Runs lib/update_self.py instead during a code update.
 """
 import time
 
@@ -18,6 +18,7 @@ from config import RobotConfig
 from controller import Controller
 from drive import Drive
 from link import Link
+from pose import Pose
 from remote import Remote
 from ticker import Ticker
 import update_controller
@@ -59,14 +60,22 @@ def main():
                       timeout=0, receiver_buffer_size=2048)
     controller = Controller(Link(uart), cfg.controller_timeout)
     controller.hello()
-    drive = Drive(cfg, controller)
+    pose = Pose(cfg, controller)
+    drive = Drive(cfg, controller, pose)
     remote = Remote(cfg.client_timeout)
 
     net = WifiSetup()
     net.start()
     pool = socketpool.SocketPool(wifi.radio)
-    web = WebApp(pool, cfg, controller, drive, remote, net)
+    web = WebApp(pool, cfg, controller, drive, remote, net, pose)
     web.start()
+
+    def on_telemetry():
+        # Every telemetry frame: move the pose first, then log the sample
+        pose.update()
+        web.add_sample()
+
+    controller.on_telemetry = on_telemetry
     print("Web server running")
 
     ticker = Ticker(cfg.drive_period_ms * 1_000_000)

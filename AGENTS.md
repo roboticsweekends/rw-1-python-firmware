@@ -37,7 +37,8 @@ Current folders:
 | `guide-6_kinematics/` | 6 | Differential drive kinematics: body speed (v, w) control, wheel and track calibration, rectangle test |
 | `guide-7_wifi-control/` | 7 | Wi-Fi board: serial link, web server, web page, JSON/WebSocket API |
 | `guide-8_pc-control/` | 8 | PC scripts (`pc/`), code updates over Wi-Fi (`boot.py`, Update tab) |
-| `recent/` | latest | Same code as `guide-8_pc-control/` |
+| `guide-9_imu/` | 9 | GY-521 gyro (`lib/imu.py`), heading filter and pose on the Wi-Fi board, gyro PC scripts |
+| `recent/` | latest | Same code as `guide-9_imu/` |
 
 Guides that only cover mechanics or electronics have no folder.
 

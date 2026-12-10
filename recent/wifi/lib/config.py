@@ -21,6 +21,17 @@ _FIELDS = (
     ("LINK_BAUD",             "link_baud",       921600, int,   9600, 3000000, False), # serial link speed, both boards
     ("CONTROLLER_TIMEOUT",    "controller_timeout", 0.5, float, 0.1,  5.0,   True),   # no telemetry for this long = link lost, s
     ("CLIENT_TIMEOUT",        "client_timeout",  0.5,    float, 0.1,  5.0,   True),   # no drive request for this long = stop, s
+    # Gyro and pose (guide 9)
+    ("GYRO_SIGN",             "gyro_sign",       1,      int,   -1,   1,     True),   # 1, or -1 if a left turn reads negative
+    ("GYRO_SCALE",            "gyro_scale",      1.0,    float, 0.8,  1.2,   True),   # from measure_gyro_scale.py
+    ("GYRO_BIAS",             "gyro_bias",       0.0,    float, -30.0, 30.0, True),   # starting bias, deg/s, from measure_gyro_bias.py
+    ("HEADING_SOURCE",        "heading_source",  2,      int,   0,    2,     True),   # heading for x, y: 0 encoder, 1 gyro, 2 fused
+    ("SLIP_THRESHOLD",        "slip_threshold",  10.0,   float, 1.0,  100.0, True),   # gyro vs encoder turn rate gap that means slip, deg/s
+    ("BIAS_WINDOW",           "bias_window",     1.5,    float, 0.5,  10.0,  True),   # standstill time averaged for the bias, s
+    ("BIAS_SPREAD",           "bias_spread",     0.5,    float, 0.05, 5.0,   True),   # largest gyro spread in a bias window, deg/s
+    ("BIAS_TAU",              "bias_tau",        20.0,   float, 1.0,  600.0, True),   # bias correction time constant while driving, s
+    ("HEADING_HOLD",          "heading_hold",    0,      int,   0,    1,     True),   # 1: keep the heading while driving straight
+    ("HEADING_KP",            "heading_kp",      3.0,    float, 0.0,  20.0,  True),   # heading hold: rad/s of turn per rad of error
 )
 
 

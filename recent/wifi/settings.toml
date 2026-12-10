@@ -30,6 +30,37 @@ CONTROLLER_TIMEOUT="0.5"
 # Stop the robot if the web page or PC program sends no drive request for this long, seconds
 CLIENT_TIMEOUT="0.5"
 
+# --- Gyro and pose (guide 9) ---------------------------------------------
+# Sign and scale of the gyro: from the axis check and measure_gyro_scale.py.
+# GYRO_SIGN is 1, or -1 if a left (counter-clockwise) turn reads negative.
+# GYRO_SCALE is different on every chip (within 3 %): 0.997 is our test
+# robot's value; measure yours.
+GYRO_SIGN=1
+GYRO_SCALE="0.997"
+
+# Starting gyro bias in deg/s, from measure_gyro_bias.py. The robot measures
+# it again whenever it stands still, so 0 also works. 0.122 is our test
+# robot's value; every chip has its own.
+GYRO_BIAS="0.122"
+
+# Which heading moves x and y: 0 = encoders, 1 = gyro, 2 = fused
+HEADING_SOURCE=2
+
+# Slip: gyro and encoder turn rates differ by more than this, deg/s
+SLIP_THRESHOLD="10.0"
+
+# Bias at standstill: seconds averaged, and the largest spread (deg/s) that
+# still counts as standing still
+BIAS_WINDOW="1.5"
+BIAS_SPREAD="0.5"
+
+# Bias correction from the encoders while driving straight: time constant, s
+BIAS_TAU="20.0"
+
+# Heading hold while driving straight (1 = on) and its gain, rad/s per rad
+HEADING_HOLD=0
+HEADING_KP="3.0"
+
 # --- Wi-Fi --------------------------------------------------------------
 # The robot's name: also its address on the home network, http://rw-1.local
 ROBOT_NAME="rw-1"

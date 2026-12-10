@@ -34,6 +34,9 @@ class Controller:
         self.target_right = 0.0
         self.duty_left = 0.0
         self.duty_right = 0.0
+        self.gyro_angle = 0          # 0.0001 deg, bias not removed (wraps)
+        self.gyro_status = link.GYRO_MISSING   # link.GYRO_FAILED, link.GYRO_MISSING bits
+        self.temperature = 0.0       # gyro chip temperature, deg C
         self.telemetry_count = 0     # telemetry frames received since boot
         self.on_telemetry = None     # optional function called after each telemetry frame
         self._last_seen = None       # time.monotonic_ns() of the newest telemetry
@@ -48,6 +51,9 @@ class Controller:
         self.firmware = None         # from its "hello"
         self.can_update = False      # its boot.py is there (code updates over Wi-Fi)
         self.timeouts = 0            # how many times it stopped on a link timeout
+        self.imu = None              # gyro chip name from its "hello", "none" if not found
+        self.pass_max_ms = None      # its longest control pass in the last 5 s
+        self.gyro_errors = 0         # its failed gyro reads since start-up
 
     # --- link state ----------------------------------------------------------
 
@@ -83,7 +89,9 @@ class Controller:
                 (self.ms, self.pos_left, self.pos_right,
                  self.rpm_left, self.rpm_right,
                  self.target_left, self.target_right,
-                 self.duty_left, self.duty_right) = link.unpack_telemetry(payload)
+                 self.duty_left, self.duty_right,
+                 self.gyro_angle, self.gyro_status,
+                 self.temperature) = link.unpack_telemetry(payload)
                 self._last_seen = time.monotonic_ns()
                 self.telemetry_count += 1
                 received += 1
@@ -98,6 +106,7 @@ class Controller:
             # The controller board (re)started: read its settings again
             self.firmware = pairs.get("fw")
             self.can_update = pairs.get("boot") == "1"
+            self.imu = pairs.get("imu")
             self.request_params()
         elif cmd == "params":
             # Long messages come in parts; all but the last say more=1
@@ -116,6 +125,12 @@ class Controller:
             self.params_version += 1
         elif cmd == "event" and pairs.get("name") == "timeout":
             self.timeouts += 1
+        elif cmd == "stats":
+            try:
+                self.pass_max_ms = float(pairs.get("pass_max_ms"))
+                self.gyro_errors = int(pairs.get("gyro_errors"))
+            except (TypeError, ValueError):
+                pass
 
     # --- sending -------------------------------------------------------------
 

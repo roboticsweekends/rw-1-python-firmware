@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: MIT
 """
 RW-1 controller board: hold the wheel speeds the Wi-Fi board asks for over
-the serial link and send back telemetry. Stops the motors when the link goes
-quiet. Runs lib/updater.py instead during a code update.
+the serial link, read the gyro and send back telemetry. Stops the motors when
+the link goes quiet. Runs lib/updater.py instead during a code update.
 """
 import time
 
 import busio
 import microcontroller
 
+import imu
 import link
 import pins
 import updater
@@ -18,21 +19,34 @@ from config import RobotConfig
 from ticker import Ticker
 from wheels import Wheels
 
-FIRMWARE = "guide-8"
+FIRMWARE = "guide-9"
 NS_PER_MS = 1_000_000
+STATS_PERIOD_NS = 5_000_000_000    # report the longest pass every 5 s
 
 
-def send_hello(cfg, lnk):
+def send_hello(cfg, lnk, gyro):
     """Introduce this board. boot=1: boot.py is there, so code updates over Wi-Fi work."""
     lnk.send_text({"cmd": "hello", "fw": FIRMWARE, "period_ms": cfg.control_period_ms,
-                   "boot": 1 if updates.exists("boot.py") else 0})
+                   "boot": 1 if updates.exists("boot.py") else 0,
+                   "imu": gyro.chip or "none"})
 
 
-def handle_text(pairs, cfg, wheels, lnk):
+def send_stats(lnk, gyro, pass_max_ns):
+    """
+    Send the longest pass of the last few seconds and the gyro read errors
+    to the Wi-Fi board (the web page shows them). No print() here: with a
+    serial terminal open that doesn't read, print() waits and would stop
+    the wheel loop.
+    """
+    lnk.send_text({"cmd": "stats", "pass_max_ms": round(pass_max_ns / NS_PER_MS, 2),
+                   "gyro_errors": gyro.errors})
+
+
+def handle_text(pairs, cfg, wheels, gyro, lnk):
     """Answer a TEXT frame from the Wi-Fi board."""
     cmd = pairs.pop("cmd", "")
     if cmd == "hello":
-        send_hello(cfg, lnk)
+        send_hello(cfg, lnk, gyro)
         return
     if cmd == "update":
         # Restart into the updater (boot.py makes the drive writable)
@@ -50,6 +64,7 @@ def handle_text(pairs, cfg, wheels, lnk):
             if error:
                 errors.append("{}:{}".format(name, error))
         wheels.apply_settings()
+        gyro.apply_settings()
         if errors:
             reply["errors"] = ",".join(errors)
     elif cmd == "save":
@@ -60,6 +75,7 @@ def handle_text(pairs, cfg, wheels, lnk):
     elif cmd == "reset":
         cfg.reset()
         wheels.apply_settings()
+        gyro.apply_settings()
     elif cmd != "get":
         lnk.send_text({"cmd": "error", "unknown": cmd or "none"})
         return
@@ -83,14 +99,18 @@ def main():
     if updates.take():
         updater.run(lnk)          # never returns: resets when done
     wheels = Wheels(cfg)
+    gyro = imu.Gyro(cfg)
+    gyro.start()
     ticker = Ticker(cfg.control_period_ms * NS_PER_MS)
 
     # Tell the Wi-Fi board we (re)started, so it reads our settings again
-    send_hello(cfg, lnk)
+    send_hello(cfg, lnk, gyro)
 
     last_targets = time.monotonic_ns()
     stopped = True            # no targets yet: motors off
     passes = 0
+    pass_max = 0              # longest pass since the last stats report, ns
+    next_stats = last_targets + STATS_PERIOD_NS
 
     try:
         while True:
@@ -112,7 +132,7 @@ def main():
                     wheels.stop()
                     stopped = True
                 elif ftype == link.TEXT:
-                    handle_text(link.unpack_text(payload), cfg, wheels, lnk)
+                    handle_text(link.unpack_text(payload), cfg, wheels, gyro, lnk)
 
             # Watchdog: the Wi-Fi board went quiet, stop the motors
             if not stopped and start - last_targets > cfg.link_timeout * 1e9:
@@ -120,6 +140,9 @@ def main():
                 stopped = True
                 lnk.send_text({"cmd": "event", "name": "timeout"})
                 print("Link timeout: motors stopped")
+
+            # Gyro: right before the encoders, so both measure the same moment
+            gyro.read()
 
             # Control: measure, compare and correct, drive
             wheels.update(dt)
@@ -134,7 +157,16 @@ def main():
                     wheels.encoders.position_left, wheels.encoders.position_right,
                     wheels.rpm_left, wheels.rpm_right,
                     wheels.target_left, wheels.target_right,
-                    duty_left, duty_right))
+                    duty_left, duty_right,
+                    gyro.angle, gyro.status, gyro.temperature))
+
+            # Timing: the longest pass, reported every few seconds
+            end = time.monotonic_ns()
+            pass_max = max(pass_max, end - start)
+            if end >= next_stats:
+                send_stats(lnk, gyro, pass_max)
+                pass_max = 0
+                next_stats = end + STATS_PERIOD_NS
 
     finally:
         wheels.stop()

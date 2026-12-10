@@ -21,8 +21,14 @@ FILE = 0x46        # "F": reserved for code updates over the link
 # TARGETS: left and right wheel target in 0.01 RPM
 TARGETS_FORMAT = "<hh"
 # TELEMETRY: time in ms (wraps every 65.5 s), left and right encoder counts,
-# measured RPM, target RPM (0.01 RPM), motor duty (0.01 %)
-TELEMETRY_FORMAT = "<Hiihhhhhh"
+# measured RPM, target RPM (0.01 RPM), motor duty (0.01 %),
+# gyro angle (0.0001 deg, bias not removed, wraps), gyro status, chip
+# temperature (0.01 deg C). B = uint8.
+TELEMETRY_FORMAT = "<HiihhhhhhiBh"
+
+# Gyro status bits in the telemetry
+GYRO_FAILED = 1     # the gyro read failed in this pass
+GYRO_MISSING = 2    # no gyro was found at start-up
 
 # Payload length of each frame type. TEXT and FILE frames can be any length.
 # A frame whose length doesn't match its type is dropped at once, so a
@@ -30,12 +36,13 @@ TELEMETRY_FORMAT = "<Hiihhhhhh"
 # to the next frames.
 FIXED_LENGTH = {
     TARGETS: struct.calcsize(TARGETS_FORMAT),       # 4
-    TELEMETRY: struct.calcsize(TELEMETRY_FORMAT),   # 22
+    TELEMETRY: struct.calcsize(TELEMETRY_FORMAT),   # 29
     STOP: 0,
 }
 KNOWN_TYPES = (TARGETS, TELEMETRY, STOP, TEXT, FILE)
 
 INT16_MAX = 32767
+INT32_RANGE = 1 << 32
 
 
 def _int16(value):
@@ -46,6 +53,11 @@ def _int16(value):
     if value < -INT16_MAX:
         return -INT16_MAX
     return value
+
+
+def _int32(value):
+    """Wrap an int into the int32 range, as a counter that rolls over."""
+    return (value + INT32_RANGE // 2) % INT32_RANGE - INT32_RANGE // 2
 
 
 def checksum(ftype, payload):
@@ -70,8 +82,12 @@ def unpack_targets(payload):
 
 
 def pack_telemetry(ms, pos_left, pos_right, rpm_left, rpm_right,
-                   target_left, target_right, duty_left, duty_right):
-    """duty_left and duty_right are in percent of full PWM, -100 .. 100."""
+                   target_left, target_right, duty_left, duty_right,
+                   gyro_angle, gyro_status, temperature):
+    """
+    duty_left and duty_right are in percent of full PWM, -100 .. 100.
+    gyro_angle is in 0.0001 deg, temperature in deg C.
+    """
     return struct.pack(
         TELEMETRY_FORMAT,
         ms & 0xFFFF,
@@ -79,19 +95,23 @@ def pack_telemetry(ms, pos_left, pos_right, rpm_left, rpm_right,
         _int16(rpm_left * 100), _int16(rpm_right * 100),
         _int16(target_left * 100), _int16(target_right * 100),
         _int16(duty_left * 100), _int16(duty_right * 100),
+        _int32(gyro_angle), gyro_status & 0xFF, _int16(temperature * 100),
     )
 
 
 def unpack_telemetry(payload):
     """
     :return tuple: (ms, pos_left, pos_right, rpm_left, rpm_right,
-                    target_left, target_right, duty_left, duty_right),
-                   RPM in RPM and duty in percent.
+                    target_left, target_right, duty_left, duty_right,
+                    gyro_angle, gyro_status, temperature),
+                   RPM in RPM, duty in percent, gyro_angle in 0.0001 deg
+                   and temperature in deg C.
     """
     v = struct.unpack(TELEMETRY_FORMAT, payload)
     return (v[0], v[1], v[2],
             v[3] / 100, v[4] / 100, v[5] / 100, v[6] / 100,
-            v[7] / 100, v[8] / 100)
+            v[7] / 100, v[8] / 100,
+            v[9], v[10], v[11] / 100)
 
 
 def ms_since(new_ms, old_ms):

@@ -23,6 +23,8 @@ _FIELDS = (
     ("TELEMETRY_EVERY",       "telemetry_every", 1,      int,   1,    10,     True),   # send telemetry every N passes (x period: < CONTROLLER_TIMEOUT)
     ("LINK_BAUD",             "link_baud",       921600, int,   9600, 3000000, False), # serial link speed, both boards
     ("LINK_TIMEOUT",          "link_timeout",    0.3,    float, 0.05, 5.0,    True),   # stop if no targets for this long, s
+    ("GYRO_RANGE",            "gyro_range",      500,    int,   250,  2000,   True),   # deg/s: 250, 500, 1000 or 2000
+    ("GYRO_FILTER",           "gyro_filter",     3,      int,   0,    6,      True),   # low-pass setting: 3 = 42 Hz, 4 = 20 Hz
 )
 
 

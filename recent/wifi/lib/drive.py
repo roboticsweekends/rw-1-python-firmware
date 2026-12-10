@@ -22,11 +22,14 @@ class Drive:
 
     :param cfg: RobotConfig of the Wi-Fi board.
     :param controller: controller.Controller, the link to the controller board.
+    :param pose: pose.Pose, for the heading hold (guide 9), or None.
     """
 
-    def __init__(self, cfg, controller):
+    def __init__(self, cfg, controller, pose=None):
         self.cfg = cfg
         self.controller = controller
+        self.pose = pose
+        self.held_heading = None   # deg, the heading the heading hold keeps
         self.apply_settings()
 
         # Commanded body speed after the ramp
@@ -82,6 +85,8 @@ class Drive:
             v = w = 0.0
             self.v_cmd = self.w_cmd = 0.0
 
+        w = self.hold_heading(v, w)
+
         # Ramp: a sudden speed change makes the wheels slip on the floor
         self.v_cmd = ramp(self.v_cmd, v, cfg.max_accel * dt)
         self.w_cmd = ramp(self.w_cmd, w, cfg.max_ang_accel * dt)
@@ -93,6 +98,20 @@ class Drive:
 
         # Send: the targets also tell the controller board we're still here
         ctrl.send_targets(self.target_left, self.target_right)
+
+    def hold_heading(self, v, w):
+        """
+        Heading hold (setting heading_hold): while the request is to drive
+        straight (w = 0), steer back to the heading the robot had when the
+        straight part started. Return the angular speed to use, rad/s.
+        """
+        if not self.cfg.heading_hold or self.pose is None or w != 0.0 or v == 0.0:
+            self.held_heading = None
+            return w
+        if self.held_heading is None:
+            self.held_heading = self.pose.heading
+        error = math.radians(self.held_heading - self.pose.heading)
+        return self.cfg.heading_kp * error
 
     def moving(self):
         """True while the robot drives or is still slowing down to a stop."""

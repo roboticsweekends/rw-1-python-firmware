@@ -29,3 +29,13 @@ LINK_BAUD=921600
 
 # Stop the motors if the Wi-Fi board sends no wheel targets for this long, seconds
 LINK_TIMEOUT="0.3"
+
+# Gyro (guide 9). Range in deg/s: 250, 500, 1000 or 2000. 500 covers the
+# robot's fastest spin with room to spare.
+GYRO_RANGE=500
+
+# Gyro low-pass filter setting (DLPF_CFG): 0 = 256 Hz (off), 3 = 42 Hz with
+# 4.8 ms delay, 4 = 20 Hz with 8.3 ms delay. The 50 Hz loop can only follow
+# changes below 25 Hz, so 20 Hz is the safe start; 42 Hz halves the delay but
+# lets more vibration through. On our test robot 20 Hz was the quietest.
+GYRO_FILTER=4

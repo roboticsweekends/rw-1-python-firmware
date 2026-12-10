@@ -94,6 +94,13 @@ canvas.chart { width: 100%; height: 150px; display: block; }
         <tr><td>left wheel, RPM</td><td id="tl">-</td><td id="rl">-</td></tr>
         <tr><td>right wheel, RPM</td><td id="tr">-</td><td id="rr">-</td></tr>
       </table>
+      <table class="num">
+        <tr><th>heading, °</th><th>encoders</th><th>gyro</th><th>fused</th></tr>
+        <tr><td></td><td id="he">-</td><td id="hg">-</td><td id="hf">-</td></tr>
+      </table>
+      <p class="muted">x <b id="px">-</b> m, y <b id="py">-</b> m <span id="slipText"></span>
+        <button class="btn" id="poseReset">Reset pose</button></p>
+      <p class="muted" id="gyroText"></p>
       <p class="muted" id="gpText"></p>
       <p class="muted" id="driverText"></p>
     </div>
@@ -108,7 +115,9 @@ canvas.chart { width: 100%; height: 150px; display: block; }
     <button class="btn" id="rec">Record</button>
     <button class="btn" id="csv" disabled>Download CSV</button>
     <span class="muted" id="recText"></span>
+    <button class="btn" id="poseReset2">Reset pose</button>
   </div>
+  <p class="muted" id="statsText"></p>
   <div class="row" style="align-items:center">
     <canvas id="pad2" width="160" height="160"></canvas>
     <div class="muted">v <b id="v2">-</b> m/s, ω <b id="w2">-</b> rad/s</div>
@@ -286,6 +295,9 @@ function onState(m) {
   else if (m.latched) say(LATCHED);
   else if ($("msg").textContent.startsWith("No answer") || $("msg").textContent === LATCHED) say("");
   $("driverText").textContent = m.driver && !sendTimer ? `Driven by another client (${m.driver})` : "";
+  $("statsText").textContent = m.pass_max_ms == null ? "" :
+    `Controller: longest pass ${m.pass_max_ms} ms (last 5 s), gyro read errors ${m.gyro_errors}` +
+    (info && info.controller.imu ? `, gyro ${info.controller.imu}` : "");
 }
 
 // ---------------- Drive ----------------
@@ -401,6 +413,9 @@ const CHARTS = [
   {title: "Wheel speed, RPM", lines: [["target_l", "left target", "#e8710a", true], ["rpm_l", "left", "#e8710a"],
                                        ["target_r", "right target", "#12a4af", true], ["rpm_r", "right", "#12a4af"]]},
   {title: "Motor duty, %", lines: [["duty_l", "left", "#e8710a"], ["duty_r", "right", "#12a4af"]]},
+  {title: "Heading, °", lines: [["heading_enc", "encoders", "#e8710a"], ["heading_gyro", "gyro", "#12a4af"],
+                                ["heading_fused", "fused", "#9334e6"]]},
+  {title: "Gyro rate and bias, °/s", lines: [["gyro_rate", "rate minus bias", "#12a4af"], ["gyro_bias", "bias", "#9334e6"]]},
 ];
 const MAX_SAMPLES = 1600;          // 30 s at 50 samples/s
 let samples = [], dirty = false, paused = false, t0 = null, lastMs = null, tSec = 0, recording = null;
@@ -471,9 +486,26 @@ function onTelemetry(batch) {
     $("tl").textContent = fmt(s[ix.target_l], 1); $("rl").textContent = fmt(s[ix.rpm_l], 1);
     $("tr").textContent = fmt(s[ix.target_r], 1); $("rr").textContent = fmt(s[ix.rpm_r], 1);
     $("v2").textContent = fmt(s[ix.v], 2); $("w2").textContent = fmt(s[ix.w], 2);
+    $("he").textContent = fmt(s[ix.heading_enc], 1); $("hg").textContent = fmt(s[ix.heading_gyro], 1);
+    $("hf").textContent = fmt(s[ix.heading_fused], 1);
+    $("px").textContent = fmt(s[ix.x], 3); $("py").textContent = fmt(s[ix.y], 3);
+    $("slipText").textContent = s[ix.slip] ? "· SLIP" : "";
+    $("gyroText").textContent = gyroText(s[ix.gyro_status], s[ix.gyro_bias], s[ix.temp_c]);
   }
   if (recording) $("recText").textContent = `${recording.length} samples`;
 }
+function gyroText(status, bias, temp) {
+  // Status bits: 1 read failed, 2 no gyro, 4 bias settling (see wifi/lib/web.py)
+  if (status & 2) return "Gyro: not found, the headings follow the encoders";
+  const parts = [`Gyro bias ${fmt(bias, 3)} °/s, ${fmt(temp, 1)} °C`];
+  if (status & 4) parts.push("measuring the bias: keep the robot still");
+  if (status & 1) parts.push("read failed");
+  return parts.join(" · ");
+}
+async function resetPose() {
+  try { await api("/api/pose/reset", {}); } catch (e) { say("Error: " + e.message); }
+}
+$("poseReset").onclick = resetPose; $("poseReset2").onclick = resetPose;
 function drawCharts() {
   if (dirty && !paused && $("tel").classList.contains("on")) {
     dirty = false;
@@ -510,9 +542,15 @@ const LABELS = {
   encoder_divisor: ["Encoder divisor", ""], ff_left: ["Feedforward, left", ""], ff_right: ["Feedforward, right", ""],
   pid_kp: ["PI gain Kp", ""], pid_ki: ["PI gain Ki", ""], control_period_ms: ["Control period", "ms"],
   telemetry_every: ["Telemetry every N passes", ""], link_timeout: ["Link timeout", "s"],
+  gyro_sign: ["Gyro sign (1 or -1)", ""], gyro_scale: ["Gyro scale", ""], gyro_bias: ["Gyro starting bias", "°/s"],
+  heading_source: ["Heading for x, y (0 encoders, 1 gyro, 2 fused)", ""],
+  slip_threshold: ["Slip threshold", "°/s"], bias_window: ["Bias window at standstill", "s"],
+  bias_spread: ["Bias window: largest spread", "°/s"], bias_tau: ["Bias correction while driving", "s"],
+  heading_hold: ["Heading hold (1 = on)", ""], heading_kp: ["Heading hold gain", "rad/s per rad"],
+  gyro_range: ["Gyro range", "°/s"], gyro_filter: ["Gyro filter (3 = 42 Hz, 4 = 20 Hz)", ""],
 };
 const CTRL_RANGE = {max_rpm: [10, 1000], ff_left: [0, 2], ff_right: [0, 2], pid_kp: [0, 20], pid_ki: [0, 100],
-  telemetry_every: [1, 10], link_timeout: [0.05, 5]};
+  telemetry_every: [1, 10], link_timeout: [0.05, 5], gyro_range: [250, 2000], gyro_filter: [0, 6]};
 const ORDER = Object.keys(LABELS);
 let params = null;
 

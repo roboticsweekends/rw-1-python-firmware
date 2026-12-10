@@ -194,9 +194,7 @@ canvas.chart { width: 100%; height: 150px; display: block; }
 <!-- ============ Update ============ -->
 <section id="upd">
   <p class="muted">Send new code files to the robot over Wi-Fi, for example from the guide's
-    <b>controller/</b> and <b>wifi/</b> folders. Each board restarts into an update mode, checks every file,
-    and only then replaces the old ones; if anything goes wrong it keeps the old code.
-    The robot must stand still: the motors are off during an update.</p>
+    <b>controller/</b> and <b>wifi/</b> folders.</p>
   <div class="card" data-board="controller">
     <h2>Controller board</h2>
     <p class="muted bootText"></p>
@@ -221,9 +219,6 @@ canvas.chart { width: 100%; height: 150px; display: block; }
     <div class="row"><button class="btn main go" disabled>Update the Wi-Fi board</button></div>
     <p class="updText"></p>
   </div>
-  <p class="muted">Not sent: boot.py (it stays as the way back), README and other non-code files, the
-    adafruit_httpserver library. settings.toml and lib/pins.py are only sent if you tick them: they hold
-    your robot's calibration and wiring.</p>
 </section>
 </main>
 

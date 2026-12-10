@@ -26,7 +26,7 @@ ENCODER_RIGHT_B = board.GP3
 LINK_TX = board.GP4
 LINK_RX = board.GP5
 
-# GY-521 gyro (guide 9) on the Maker port (Qwiic / STEMMA QT socket).
+# GY-521 gyro on the Maker port (guide 9).
 # board.SDA and board.SCL are GP16 and GP17, the RP2350's I2C0.
 IMU_SDA = board.SDA
 IMU_SCL = board.SCL

@@ -1,22 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Robotics Weekends
 # SPDX-License-Identifier: MIT
 """
-Back on the line (guide 9): the robot follows a straight line and steers
-back to it after you push it, using the position it works out from the
-encoders alone or from the fused heading.
+Back on the line (guide 9): follow a straight line and steer back after a push.
 
-    python line_test.py --heading encoder --host 192.168.4.1
+    python line_test.py --heading encoder
     python line_test.py --heading fused
-
-Lay a straight tape line on the floor and put the robot at its start,
-centred on it and pointing along it. The line is where the robot stands
-when the script starts. When the robot has driven about 1 m, push its front
-sideways. At the end, measure how far it is from the tape line.
-
-The robot steers by its sideways distance y from the line and by its
-heading: turn rate = -K_HEADING * heading - K_OFFSET * y. For the run the
-script sets the robot's heading_source setting (which heading x and y
-follow) and puts it back at the end; nothing is saved.
 """
 import argparse
 import math

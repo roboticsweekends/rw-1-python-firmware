@@ -1,10 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Robotics Weekends
 # SPDX-License-Identifier: MIT
 """
-Robot pose (guide 9): x, y and heading from the wheel encoders and the
-gyro, updated on every telemetry frame from the controller board.
-
-Pure math with no CircuitPython modules, so it also runs on a PC (see sim/).
+Robot pose (guide 9): x, y and heading from the wheel encoders and the gyro,
+updated on every telemetry frame. Pure math, so it also runs on a PC.
 """
 import math
 
@@ -32,13 +30,8 @@ def wrap_diff(new, old, modulus):
 
 class Pose:
     """
-    x and y in meters and heading in degrees, counter-clockwise positive,
-    from where reset() was called. The heading_source setting picks which
-    heading moves x and y; all three are kept in ``pose.filter``.
-
-    :param cfg: RobotConfig of the Wi-Fi board.
-    :param controller: controller.Controller. Call update() after each
-        telemetry frame (controller.on_telemetry = pose.update).
+    x, y in meters and heading in degrees (counter-clockwise +) since reset().
+    The heading_source setting picks the heading that moves x and y.
     """
 
     def __init__(self, cfg, controller):

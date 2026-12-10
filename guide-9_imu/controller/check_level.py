@@ -1,21 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Robotics Weekends
 # SPDX-License-Identifier: MIT
 """
-Check that the GY-521 lies flat on the robot, with its accelerometer.
-
-A still accelerometer measures gravity: about 1 g, pointing up. If the module
-lies flat, all of it shows on the z axis. If it's tilted, part of it shows on
-x and y, and the tilt angle follows from how much.
-
-The floor may not be level either. So the script measures twice: once as the
-robot stands, and once after you lift it, turn it by 180 degrees and put it
-back on the same spot. The
-floor's slope flips sign between the two in the module's axes, the module's own
-tilt doesn't, so the average of the two is the module's tilt on the robot and
-half the difference is the floor's slope.
-
-Run it from Thonny with the robot on the floor, switched on, and the controller
-board plugged into the PC. The wheels don't move.
+Check with the accelerometer that the GY-521 lies flat on the robot (guide 9).
+Two readings, the robot turned round between them, tell the module's tilt
+from the floor's slope. Run it from Thonny, robot on the floor.
 """
 import math
 import time

@@ -2,11 +2,8 @@
 # SPDX-License-Identifier: MIT
 """
 GY-521 gyro driver (guide 9): z-axis turn rate and chip temperature from an
-MPU-6050 or one of its common clones, on the Maker port.
-
-Our own driver, because the Adafruit MPU6050 library refuses clone chips.
-It uses only the registers all the chips below share. An I2C error marks
-the reading as failed and never stops the wheel loop.
+MPU-6050 or a common clone. An I2C error marks the reading as failed and
+never stops the wheel loop.
 """
 import time
 
@@ -57,11 +54,8 @@ def _range(dps):
 
 class Gyro:
     """
-    Call read() once per pass of the wheel loop. It adds the turn since the
-    previous pass to ``angle`` (0.0001 deg, bias not removed), using the
-    measured time between passes, not the nominal period.
-
-    :param cfg: RobotConfig with gyro_range (deg/s) and gyro_filter (0..6).
+    Call read() once per pass: it adds the turn since the previous pass to
+    ``angle`` (0.0001 deg, bias not removed), using the measured pass time.
     """
 
     def __init__(self, cfg):

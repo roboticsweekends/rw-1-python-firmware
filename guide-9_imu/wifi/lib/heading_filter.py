@@ -1,10 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Robotics Weekends
 # SPDX-License-Identifier: MIT
 """
-Heading from the gyro and the wheel encoders (guide 9), on the Wi-Fi board.
-
-Pure math with no CircuitPython modules, so it also runs on a PC (see sim/).
-Angles are in degrees, turn rates in deg/s, counter-clockwise is positive.
+Encoder, gyro and fused heading, gyro bias and slip flag (guide 9).
+Pure math, so it also runs on a PC. Degrees and deg/s, counter-clockwise +.
 """
 
 SLIP_HOLD = 0.3        # s the slip flag stays up after the gap is small again
@@ -13,10 +11,8 @@ STRAIGHT_RATE = 10.0   # deg/s: a slower encoder turn rate counts as driving str
 
 class BiasWindow:
     """
-    The gyro rate averaged over a stretch of standstill, and its spread.
-
-    A large spread means the robot was moved during the window, so the
-    window is thrown away instead of being used as the bias.
+    The gyro rate averaged over a standstill, and its spread: a large spread
+    means the robot moved, so the window is thrown away.
     """
 
     def __init__(self):
@@ -49,15 +45,8 @@ class BiasWindow:
 
 class HeadingFilter:
     """
-    Three headings from the same data, so one run can compare them:
-
-    - heading_enc: encoders only (guide 6)
-    - heading_gyro: gyro, with the bias measured at standstill only
-    - heading_fused: gyro, with the bias also corrected from the encoders
-      while driving straight with no slip
-
-    :param cfg: Settings: gyro_bias, slip_threshold, bias_window,
-        bias_spread and bias_tau.
+    Three headings from the same data: encoders only, gyro with the standstill
+    bias, and fused (gyro with the bias also corrected while driving straight).
     """
 
     def __init__(self, cfg):
@@ -79,14 +68,8 @@ class HeadingFilter:
 
     def update(self, d_gyro, d_enc, dt, still, gyro_ok):
         """
-        Use one telemetry frame.
-
-        :param float d_gyro: Gyro turn since the last frame, deg (sign and
-            scale applied, bias not removed).
-        :param float d_enc: Encoder turn since the last frame, deg.
-        :param float dt: Seconds since the last frame, by the controller board's clock.
-        :param bool still: Zero wheel targets and the wheels don't turn.
-        :param bool gyro_ok: The gyro reading in this frame is valid.
+        Use one telemetry frame: the gyro and encoder turns since the last one (deg),
+        its dt (s), whether the wheels stand still and whether the gyro read is valid.
         """
         self.heading_enc += d_enc
         self.enc_rate = d_enc / dt
@@ -150,11 +133,5 @@ class HeadingFilter:
 
 
 def corrected_scale(scale, gyro_turn, true_turn):
-    """
-    The gyro_scale setting that makes the gyro report the true turn.
-
-    :param float scale: gyro_scale used while the turn was measured.
-    :param float gyro_turn: Turn the gyro reported, deg.
-    :param float true_turn: Turn the robot really made, deg (3600 for ten turns).
-    """
+    """The gyro_scale that makes the gyro report the true turn (deg)."""
     return scale * true_turn / gyro_turn

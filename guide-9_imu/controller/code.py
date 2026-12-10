@@ -33,10 +33,8 @@ def send_hello(cfg, lnk, gyro):
 
 def send_stats(lnk, gyro, pass_max_ns):
     """
-    Send the longest pass of the last few seconds and the gyro read errors
-    to the Wi-Fi board (the web page shows them). No print() here: with a
-    serial terminal open that doesn't read, print() waits and would stop
-    the wheel loop.
+    Send the longest pass of the last few seconds and the gyro read errors to
+    the Wi-Fi board. No print() here: it can stall the wheel loop.
     """
     lnk.send_text({"cmd": "stats", "pass_max_ms": round(pass_max_ns / NS_PER_MS, 2),
                    "gyro_errors": gyro.errors})
@@ -139,7 +137,6 @@ def main():
                 wheels.stop()
                 stopped = True
                 lnk.send_text({"cmd": "event", "name": "timeout"})
-                print("Link timeout: motors stopped")
 
             # Gyro: right before the encoders, so both measure the same moment
             gyro.read()

@@ -177,6 +177,12 @@ class Gyro:
             self._open_bus()
             self._wake_up()
         except (OSError, RuntimeError, ValueError):
+            # Free the pins, or the next restart can't open the bus again
+            if self._i2c:
+                try:
+                    self._i2c.deinit()
+                except (OSError, RuntimeError, ValueError):
+                    pass
             self._i2c = None     # try again in a second
 
     def _open_bus(self):

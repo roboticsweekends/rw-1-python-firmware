@@ -91,8 +91,11 @@ class HeadingFilter:
         self.heading_enc += d_enc
         self.enc_rate = d_enc / dt
         if not gyro_ok:
-            # No gyro reading: follow the encoders and learn nothing
+            # No gyro reading: follow the encoders and learn nothing; the
+            # slip flag still runs out, so it doesn't stick while reads fail
             self.window.reset()
+            self._slip_left = max(0.0, self._slip_left - dt)
+            self.slip = self._slip_left > 0.0
             self._follow_encoders(d_enc)
             return
         raw_rate = d_gyro / dt

@@ -1,32 +1,16 @@
-# Guide 9: Gyroscope-Accelerometer: Installing, Configuring, Testing
+# Guide 9: Gyroscope-Accelerometer
 
 Code for part 9 of the
-[RW-1 Build and Programming Guide](https://www.patreon.com/cw/RoboticsWeekends/posts).
+[RW-1 Build and Programming Guide](https://www.patreon.com/cw/RoboticsWeekends/posts):
+installing, configuring and testing a GY-521 (MPU-6050) on RW-1.
 **The guide explains how it all works and how to set it up: start there.**
 
-Builds on [`guide-8_pc-control/`](../guide-8_pc-control/), the same two
-boards and PC scripts, plus a GY-521 gyro on the controller board's Maker port.
+## What it adds
 
-## What's new
-
-- **Controller board:** `lib/imu.py` reads the gyro in every 20 ms pass and
-  sends its angle in the telemetry. `check_imu.py` is the pre-flight check, and
-  `check_level.py` uses the accelerometer to check that the module lies flat.
-  New settings: `GYRO_RANGE`, `GYRO_FILTER`.
-- **Both boards:** `lib/link.py` has a longer telemetry frame (gyro angle,
-  status, temperature). **Update both boards together:** old and new boards
-  can't read each other's telemetry.
-- **Wi-Fi board:** `lib/heading_filter.py` (encoder, gyro and fused heading,
-  gyro bias, slip flag) and `lib/pose.py` (x, y and heading). The web page
-  shows them, and the CSV download includes them. New `GYRO_*`, `HEADING_*`,
-  `SLIP_*` and `BIAS_*` settings.
-- **`pc/`:** `rw1_client.py` can turn and drive by the gyro or fused heading
-  (`turn_angle(90, heading="fused")`). New scripts: `measure_gyro_bias.py`,
-  `measure_gyro_scale.py` (the robot spins ten times, you line it up with the
-  mark in the air), `pose_test.py`, `square_test.py` and `line_test.py`
-  (follow a line and steer back to it after a push).
-- **`sim/`:** PC simulation of the pose code (not copied to the boards):
-  `python3 sim/sim_pose.py`.
+- The GY-521 on the controller board's Maker port, read in the wheel loop.
+- Three headings on the Wi-Fi board: from the encoders, from the gyro, and
+  both fused, with gyro bias correction and slip detection.
+- PC scripts to calibrate the gyro and test the robot's pose.
 
 | Folder | Goes to |
 |---|---|

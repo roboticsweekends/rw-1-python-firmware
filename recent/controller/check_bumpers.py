@@ -8,8 +8,9 @@ the time since the start, and which bumpers are pressed at that moment.
 Touch each bumper in the middle, at its ends and across the seams between
 them, and note which switches fire. Stop with Ctrl+C.
 
-No code is needed to check the wiring itself: each pin's GPIO LED on the
-board is on while its bumper is free and goes off while it is pressed.
+Each pin's GPIO LED on the board shows the wiring too: once the pull-ups
+are on (this script or the guide 10 code.py), it is on while its bumper is
+free and goes off while it is pressed.
 """
 import time
 

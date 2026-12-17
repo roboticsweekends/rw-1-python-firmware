@@ -31,8 +31,8 @@ LINK_RX = board.GP5
 IMU_SDA = board.SDA
 IMU_SCL = board.SCL
 
-# Bumper switches (guide 10) on the GPIO breakout. Each switch's COM goes to
-# the signal pin (S) and its NO to the pin's ground (G); the pin's internal
+# Bumper switches (guide 10) on the GPIO breakout. Each switch's C pin goes to
+# the signal pin (S) and its NO pin to the pin's ground (G); the pin's internal
 # pull-up holds it high while the bumper is free. GP29 is left free: it
 # doubles as the VIN measurement input.
 BUMPER_LEFT = board.GP26

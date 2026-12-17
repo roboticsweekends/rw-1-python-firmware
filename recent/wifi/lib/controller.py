@@ -37,6 +37,10 @@ class Controller:
         self.gyro_angle = 0          # 0.0001 deg, bias not removed (wraps)
         self.gyro_status = link.GYRO_MISSING   # link.GYRO_FAILED, link.GYRO_MISSING bits
         self.temperature = 0.0       # gyro chip temperature, deg C
+        self.accel_x = 0.0           # accelerometer, g, chip axes (guide 10)
+        self.accel_y = 0.0
+        self.accel_z = 0.0
+        self.bumpers = 0             # bumpers pressed: bits 1 left, 2 center, 4 right
         self.telemetry_count = 0     # telemetry frames received since boot
         self.on_telemetry = None     # optional function called after each telemetry frame
         self._last_seen = None       # time.monotonic_ns() of the newest telemetry
@@ -91,7 +95,9 @@ class Controller:
                  self.target_left, self.target_right,
                  self.duty_left, self.duty_right,
                  self.gyro_angle, self.gyro_status,
-                 self.temperature) = link.unpack_telemetry(payload)
+                 self.temperature,
+                 self.accel_x, self.accel_y, self.accel_z,
+                 self.bumpers) = link.unpack_telemetry(payload)
                 self._last_seen = time.monotonic_ns()
                 self.telemetry_count += 1
                 received += 1

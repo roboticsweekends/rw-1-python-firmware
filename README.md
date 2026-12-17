@@ -16,6 +16,7 @@ latest firmware.
 - Two quadrature wheel encoders
 - From guide 7: an ESP32-S3-Zero Wi-Fi board running CircuitPython, wired to
   the controller over a serial link
+- From guide 10: three roller-lever bumper switches at the front
 
 ## Repository layout
 
@@ -27,7 +28,8 @@ latest firmware.
 | [`guide-7_wifi-control/`](guide-7_wifi-control/) | 7 | Wireless control: ESP32-S3 Wi-Fi board, serial link, web page (drive, telemetry, settings, Wi-Fi set-up), JSON/WebSocket API | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
 | [`guide-8_pc-control/`](guide-8_pc-control/) | 8 | PC control and code updates over Wi-Fi: Python scripts for the PC, Update tab | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
 | [`guide-9_imu/`](guide-9_imu/) | 9 | Gyroscope-accelerometer (GY-521): gyro, encoder and fused headings, slip flag, x and y, bias and scale calibration, level and line tests | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
-| [`recent/`](recent/) | latest | The final state of the firmware, currently the same as `guide-9_imu/` | |
+| [`guide-10_bumpers/`](guide-10_bumpers/) | 10 | Bumper switches: three switches read with `keypad`, bumpers and accelerometer in the telemetry, bumper check, bump test and hit watcher | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
+| [`recent/`](recent/) | latest | The final state of the firmware, currently the same as `guide-10_bumpers/` | |
 
 - `guide-N_<topic>/` folders hold the code developed in guide N. They are
   snapshots: they don't change when later guides add new features.

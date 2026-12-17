@@ -23,8 +23,10 @@ TARGETS_FORMAT = "<hh"
 # TELEMETRY: time in ms (wraps every 65.5 s), left and right encoder counts,
 # measured RPM, target RPM (0.01 RPM), motor duty (0.01 %),
 # gyro angle (0.0001 deg, bias not removed, wraps), gyro status, chip
-# temperature (0.01 deg C). B = uint8.
-TELEMETRY_FORMAT = "<HiihhhhhhiBh"
+# temperature (0.01 deg C), and from guide 10 the accelerometer x, y, z
+# (0.001 g) and the bumpers pressed (bits: 1 left, 2 center, 4 right).
+# B = uint8.
+TELEMETRY_FORMAT = "<HiihhhhhhiBhhhhB"
 
 # Gyro status bits in the telemetry
 GYRO_FAILED = 1     # the gyro read failed in this pass
@@ -36,7 +38,7 @@ GYRO_MISSING = 2    # no gyro was found at start-up
 # to the next frames.
 FIXED_LENGTH = {
     TARGETS: struct.calcsize(TARGETS_FORMAT),       # 4
-    TELEMETRY: struct.calcsize(TELEMETRY_FORMAT),   # 29
+    TELEMETRY: struct.calcsize(TELEMETRY_FORMAT),   # 36
     STOP: 0,
 }
 KNOWN_TYPES = (TARGETS, TELEMETRY, STOP, TEXT, FILE)
@@ -83,10 +85,11 @@ def unpack_targets(payload):
 
 def pack_telemetry(ms, pos_left, pos_right, rpm_left, rpm_right,
                    target_left, target_right, duty_left, duty_right,
-                   gyro_angle, gyro_status, temperature):
+                   gyro_angle, gyro_status, temperature,
+                   accel_x, accel_y, accel_z, bumpers):
     """
     duty_left and duty_right are in percent of full PWM, -100 .. 100.
-    gyro_angle is in 0.0001 deg, temperature in deg C.
+    gyro_angle is in 0.0001 deg, temperature in deg C, accel_* in g.
     """
     return struct.pack(
         TELEMETRY_FORMAT,
@@ -96,6 +99,8 @@ def pack_telemetry(ms, pos_left, pos_right, rpm_left, rpm_right,
         _int16(target_left * 100), _int16(target_right * 100),
         _int16(duty_left * 100), _int16(duty_right * 100),
         _int32(gyro_angle), gyro_status & 0xFF, _int16(temperature * 100),
+        _int16(accel_x * 1000), _int16(accel_y * 1000), _int16(accel_z * 1000),
+        bumpers & 0xFF,
     )
 
 
@@ -103,15 +108,17 @@ def unpack_telemetry(payload):
     """
     :return tuple: (ms, pos_left, pos_right, rpm_left, rpm_right,
                     target_left, target_right, duty_left, duty_right,
-                    gyro_angle, gyro_status, temperature),
-                   RPM in RPM, duty in percent, gyro_angle in 0.0001 deg
-                   and temperature in deg C.
+                    gyro_angle, gyro_status, temperature,
+                    accel_x, accel_y, accel_z, bumpers),
+                   RPM in RPM, duty in percent, gyro_angle in 0.0001 deg,
+                   temperature in deg C and accel_* in g.
     """
     v = struct.unpack(TELEMETRY_FORMAT, payload)
     return (v[0], v[1], v[2],
             v[3] / 100, v[4] / 100, v[5] / 100, v[6] / 100,
             v[7] / 100, v[8] / 100,
-            v[9], v[10], v[11] / 100)
+            v[9], v[10], v[11] / 100,
+            v[12] / 1000, v[13] / 1000, v[14] / 1000, v[15])
 
 
 def ms_since(new_ms, old_ms):

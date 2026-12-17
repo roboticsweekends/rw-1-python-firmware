@@ -30,3 +30,11 @@ LINK_RX = board.GP5
 # board.SDA and board.SCL are GP16 and GP17, the RP2350's I2C0.
 IMU_SDA = board.SDA
 IMU_SCL = board.SCL
+
+# Bumper switches (guide 10) on the GPIO breakout. Each switch's COM goes to
+# the signal pin (S) and its NO to the pin's ground (G); the pin's internal
+# pull-up holds it high while the bumper is free. GP29 is left free: it
+# doubles as the VIN measurement input.
+BUMPER_LEFT = board.GP26
+BUMPER_CENTER = board.GP27
+BUMPER_RIGHT = board.GP28

@@ -20,7 +20,7 @@ from adafruit_httpserver import (
     Websocket,
 )
 
-FIRMWARE = "guide-9"
+FIRMWARE = "guide-10"
 WWW = "/www"
 MAX_CLIENTS = 2             # WebSocket connections at once
 MAX_PENDING = 200_000       # bytes of controller files kept in memory for an update
@@ -45,6 +45,8 @@ TELEMETRY_FIELDS = (
     "x", "y",                 # position, m, moved by the heading_source heading
     "gyro_status",            # bits: 1 read failed, 2 no gyro, 4 bias settling
     "temp_c",                 # gyro chip temperature, deg C
+    "acc_x", "acc_y", "acc_z", # accelerometer, g, along the GY-521's axes (guide 10)
+    "bump_l", "bump_c", "bump_r",   # 1 while that bumper is pressed (guide 10)
 )
 
 
@@ -189,6 +191,8 @@ class WebApp:
             1 if f.slip else 0,
             round(p.x, 4), round(p.y, 4),
             p.gyro_status, round(c.temperature, 2),
+            round(c.accel_x, 3), round(c.accel_y, 3), round(c.accel_z, 3),
+            c.bumpers & 1, (c.bumpers >> 1) & 1, (c.bumpers >> 2) & 1,
         ]
         self.latest = sample
         if self.clients:

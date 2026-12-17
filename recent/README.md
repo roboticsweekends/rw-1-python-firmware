@@ -1,7 +1,7 @@
 # Recent: latest RW-1 firmware
 
 The latest RW-1 firmware, currently the same code as
-[`guide-9_imu/`](../guide-9_imu/), part 9 of the
+[`guide-10_bumpers/`](../guide-10_bumpers/), part 10 of the
 [RW-1 Build and Programming Guide](https://www.patreon.com/cw/RoboticsWeekends/posts).
 
 | Folder | Goes to |

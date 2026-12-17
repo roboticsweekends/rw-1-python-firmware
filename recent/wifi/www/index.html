@@ -101,6 +101,7 @@ canvas.chart { width: 100%; height: 150px; display: block; }
       <p class="muted">x <b id="px">-</b> m, y <b id="py">-</b> m <span id="slipText"></span>
         <button class="btn" id="poseReset">Reset pose</button></p>
       <p class="muted" id="gyroText"></p>
+      <p class="muted" id="bumpText"></p>
       <p class="muted" id="gpText"></p>
       <p class="muted" id="driverText"></p>
     </div>
@@ -486,8 +487,16 @@ function onTelemetry(batch) {
     $("px").textContent = fmt(s[ix.x], 3); $("py").textContent = fmt(s[ix.y], 3);
     $("slipText").textContent = s[ix.slip] ? "· SLIP" : "";
     $("gyroText").textContent = gyroText(s[ix.gyro_status], s[ix.gyro_bias], s[ix.temp_c]);
+    $("bumpText").textContent = bumpText(s);
   }
   if (recording) $("recText").textContent = `${recording.length} samples`;
+}
+function bumpText(s) {
+  // Guide 10: which bumpers are pressed now
+  if (ix.bump_l === undefined) return "";
+  const hit = [["left", s[ix.bump_l]], ["center", s[ix.bump_c]], ["right", s[ix.bump_r]]]
+    .filter(([, on]) => on).map(([name]) => name);
+  return "Bumpers: " + (hit.length ? hit.join(" + ") + " pressed" : "free");
 }
 function gyroText(status, bias, temp) {
   // Status bits: 1 read failed, 2 no gyro, 4 bias settling (see wifi/lib/web.py)

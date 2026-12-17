@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 """
 GY-521 gyro driver (guide 9): z-axis turn rate and chip temperature from an
-MPU-6050 or a common clone. An I2C error marks the reading as failed and
-never stops the wheel loop.
+MPU-6050 or a common clone. From guide 10 it also keeps the accelerometer
+reading, to compare bumps with the bumper switches. An I2C error marks the
+reading as failed and never stops the wheel loop.
 """
 import time
 
@@ -27,10 +28,16 @@ PWR_MGMT_1 = 0x6B
 SMPLRT_DIV = 0x19
 CONFIG = 0x1A              # low-pass filter setting (DLPF_CFG)
 GYRO_CONFIG = 0x1B         # gyro range
+ACCEL_CONFIG = 0x1C        # accelerometer range (guide 10)
 DATA_START = 0x3B          # 14 bytes: accel x, y, z, temperature, gyro x, y, z
 
 # Gyro ranges: (deg/s, GYRO_CONFIG range bits, counts per deg/s)
 RANGES = ((250, 0, 131.0), (500, 1, 65.5), (1000, 2, 32.8), (2000, 3, 16.4))
+
+# Accelerometer range (guide 10): +-8 g, so a hard bump doesn't clip.
+# The low-pass filter set by GYRO_FILTER smooths the accelerometer too.
+ACCEL_RANGE_BITS = 2       # 0: 2 g, 1: 4 g, 2: 8 g, 3: 16 g
+COUNTS_PER_G = 4096.0      # at +-8 g
 
 RESTART_AFTER = 5            # failed reads in a row before the bus is restarted
 RESTART_GAP_NS = 1_000_000_000   # at most one bus restart per second
@@ -63,6 +70,9 @@ class Gyro:
         self.chip = None          # chip name, None if no sensor was found
         self.rate = 0.0           # deg/s, newest reading, bias not removed
         self.temperature = 0.0    # deg C
+        self.accel_x = 0.0        # g, along the chip's x, y and z axes (guide 10)
+        self.accel_y = 0.0
+        self.accel_z = 0.0
         self.angle = 0            # 0.0001 deg, sum of rate * dt
         self.failed = False       # the newest read failed
         self.errors = 0           # failed reads since start-up
@@ -116,6 +126,7 @@ class Gyro:
         try:
             self._write(CONFIG, self.cfg.gyro_filter)
             self._write(GYRO_CONFIG, bits << 3)
+            self._write(ACCEL_CONFIG, ACCEL_RANGE_BITS << 3)
         except OSError:
             self.failed = True
 
@@ -132,6 +143,9 @@ class Gyro:
             return False
         data = self._data
         self.rate = _signed(data[12], data[13]) / self._counts_per_dps
+        self.accel_x = _signed(data[0], data[1]) / COUNTS_PER_G
+        self.accel_y = _signed(data[2], data[3]) / COUNTS_PER_G
+        self.accel_z = _signed(data[4], data[5]) / COUNTS_PER_G
         self.temperature = self._celsius(_signed(data[6], data[7]))
         self._add_turn(now)
         self.failed = False

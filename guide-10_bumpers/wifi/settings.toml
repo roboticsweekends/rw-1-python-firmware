@@ -1,0 +1,78 @@
+# RW-1 Wi-Fi board configuration, read by lib/config.py on boot.
+# Float values MUST be quoted; CircuitPython only supports strings and ints here.
+# Values saved from the web page (stored in the board's NVM) win over these
+# until you press "Reset" there.
+#
+# Don't add CIRCUITPY_WIFI_SSID or CIRCUITPY_WIFI_PASSWORD: those keys start
+# CircuitPython's own web workflow, which takes port 80.
+
+# Robot geometry in meters (from guide 6's calibration)
+ROBOT_WHEEL_DIAMETER="0.080"
+ROBOT_TRACK_WIDTH="0.195"
+
+# Fastest wheel speed the kinematics may ask for. Kept below the controller
+# board's ROBOT_MAX_RPM so its PI controller has PWM in reserve on the floor
+ROBOT_WHEEL_LIMIT_RPM="152.8"
+
+# Acceleration limits: m/s^2 and rad/s^2
+ROBOT_MAX_ACCEL="0.5"
+ROBOT_MAX_ANG_ACCEL="3.0"
+
+# How often the wheel targets are sent to the controller board, ms
+DRIVE_PERIOD_MS=20
+
+# Serial link to the controller board: must be the same on both boards
+LINK_BAUD=921600
+
+# No telemetry from the controller board for this long = link lost, seconds
+CONTROLLER_TIMEOUT="0.5"
+
+# Stop the robot if the web page or PC program sends no drive request for this long, seconds
+CLIENT_TIMEOUT="0.5"
+
+# --- Gyro and pose (guide 9) ---------------------------------------------
+# Sign and scale of the gyro: from the axis check and measure_gyro_scale.py.
+# GYRO_SIGN is 1, or -1 if a left (counter-clockwise) turn reads negative.
+# GYRO_SCALE is different on every chip (within 3 %): 0.997 is our test
+# robot's value; measure yours.
+GYRO_SIGN=1
+GYRO_SCALE="0.997"
+
+# Starting gyro bias in deg/s, from measure_gyro_bias.py. The robot measures
+# it again whenever it stands still, so 0 also works. 0.122 is our test
+# robot's value; every chip has its own.
+GYRO_BIAS="0.122"
+
+# Which heading moves x and y: 0 = encoders, 1 = gyro, 2 = fused
+HEADING_SOURCE=2
+
+# Slip: gyro and encoder turn rates differ by more than this, deg/s
+SLIP_THRESHOLD="10.0"
+
+# Bias at standstill: seconds averaged, and the largest spread (deg/s) that
+# still counts as standing still
+BIAS_WINDOW="1.5"
+BIAS_SPREAD="0.5"
+
+# Bias correction from the encoders while driving straight: time constant, s
+BIAS_TAU="20.0"
+
+# Heading hold while driving straight (1 = on) and its gain, rad/s per rad
+HEADING_HOLD=0
+HEADING_KP="3.0"
+
+# --- Wi-Fi --------------------------------------------------------------
+# The robot's name: also its address on the home network, http://rw-1.local
+ROBOT_NAME="rw-1"
+
+# The robot's own access point, always on. Empty AP_SSID = "RW-1-" plus the
+# last 4 hex digits of the board's MAC address. The password must be 8 to 63
+# characters; change it from the web page after the first start.
+AP_SSID=""
+AP_PASSWORD="rw1robot"
+
+# Home network (client mode). Leave empty and set it up from the web page,
+# or fill in here. Settings saved from the web page win over these.
+WIFI_SSID=""
+WIFI_PASSWORD=""
+

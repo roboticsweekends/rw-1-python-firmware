@@ -18,6 +18,9 @@ Target hardware:
 - **From guide 7:** a second board, an ESP32-S3-Zero (the "Wi-Fi board"), also
   running CircuitPython, wired to the Motion 2350 Pro (the "controller board")
   over a 921600-baud serial link
+- **From guide 9:** a GY-521 (MPU-6050) IMU on the Maker port (I2C)
+- **From guide 10:** three bumper switches on GP26-GP28, each to ground,
+  with the internal pull-ups
 
 ## Repository layout
 
@@ -38,7 +41,8 @@ Current folders:
 | `guide-7_wifi-control/` | 7 | Wi-Fi board: serial link, web server, web page, JSON/WebSocket API |
 | `guide-8_pc-control/` | 8 | PC scripts (`pc/`), code updates over Wi-Fi (`boot.py`, Update tab) |
 | `guide-9_imu/` | 9 | GY-521 gyro (`lib/imu.py`), heading filter and pose on the Wi-Fi board, gyro PC scripts |
-| `recent/` | latest | Same code as `guide-9_imu/` |
+| `guide-10_bumpers/` | 10 | Bumper switches (`lib/bumpers.py`, GP26-GP28), accelerometer and bumpers in the telemetry, bump test PC scripts |
+| `recent/` | latest | Same code as `guide-10_bumpers/` |
 
 Guides that only cover mechanics or electronics have no folder.
 

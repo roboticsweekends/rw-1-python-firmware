@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """
 The three bumper switches (guide 10), read with CircuitPython's keypad
-module. keypad scans the pins in the background and debounces them: a
-change counts only after the pin has stayed the same for one scan interval.
+module. keypad scans the pins in the background every 20 ms, longer than
+the switch bounce, so one press gives one event.
 
 Each switch connects its pin to ground when its bumper is pressed, and the
 pin's internal pull-up holds it high while the bumper is free.
@@ -48,6 +48,10 @@ class Bumpers:
                 self.hits |= bit
             else:
                 self.state &= ~bit
+        if self.keys.events.overflowed:
+            self.keys.events.clear()
+            self.keys.reset()
+            self.state = 0
 
     def take_hits(self):
         """Return the bumpers pressed now or since the last call, and start again."""

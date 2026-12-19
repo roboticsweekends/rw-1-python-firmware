@@ -9,15 +9,6 @@ import pwmio
 class MotorController:
     """
     Dual motor PWM driver for two H-bridge channels.
-
-    Positive duty drives a motor's forward pin, negative duty its backward pin.
-
-    :param pin_l_fwd: Left motor forward pin (e.g. ``board.GP9``).
-    :param pin_l_bwd: Left motor backward pin.
-    :param pin_r_fwd: Right motor forward pin.
-    :param pin_r_bwd: Right motor backward pin.
-    :param int frequency: PWM frequency in Hz for all four outputs.
-    :param int duty_limit: Largest duty value; ``update`` clamps to -duty_limit .. duty_limit.
     """
 
     def __init__(self, pin_l_fwd, pin_l_bwd, pin_r_fwd, pin_r_bwd, frequency, duty_limit):

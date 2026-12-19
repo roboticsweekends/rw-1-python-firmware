@@ -487,15 +487,15 @@ function onTelemetry(batch) {
     $("px").textContent = fmt(s[ix.x], 3); $("py").textContent = fmt(s[ix.y], 3);
     $("slipText").textContent = s[ix.slip] ? "· SLIP" : "";
     $("gyroText").textContent = gyroText(s[ix.gyro_status], s[ix.gyro_bias], s[ix.temp_c]);
-    $("bumpText").textContent = bumpText(s);
+    $("bumpText").textContent = bumpText(batch);
   }
   if (recording) $("recText").textContent = `${recording.length} samples`;
 }
-function bumpText(s) {
-  // Guide 10: which bumpers are pressed now
+function bumpText(batch) {
+  // Guide 10: the bumpers pressed in any sample of the batch, so a short tap shows too
   if (ix.bump_l === undefined) return "";
-  const hit = [["left", s[ix.bump_l]], ["center", s[ix.bump_c]], ["right", s[ix.bump_r]]]
-    .filter(([, on]) => on).map(([name]) => name);
+  const hit = [["left", ix.bump_l], ["center", ix.bump_c], ["right", ix.bump_r]]
+    .filter(([, i]) => batch.some(s => s[i])).map(([name]) => name);
   return "Bumpers: " + (hit.length ? hit.join(" + ") + " pressed" : "free");
 }
 function gyroText(status, bias, temp) {

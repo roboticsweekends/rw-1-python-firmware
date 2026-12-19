@@ -59,8 +59,6 @@ def save(values, section="params"):
     Save a dict of values as one section; the other sections stay as they
     are. Writes only if something changed, because each write wears the
     flash a little.
-
-    :raises ValueError: if the values don't fit in the NVM.
     """
     sections = _load_all()
     if sections.get(section) == values:

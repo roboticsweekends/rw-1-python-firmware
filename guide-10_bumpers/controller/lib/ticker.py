@@ -14,12 +14,6 @@ NS_PER_S = 1_000_000_000
 class Ticker:
     """
     Call ``wait()`` once per loop pass; it sleeps until the next pass is due.
-
-    Times are whole nanoseconds from time.monotonic_ns(). time.monotonic()
-    returns a float that loses precision after the board has been on for
-    about an hour, too coarse for a 20 ms loop.
-
-    :param int period_ns: Loop period in nanoseconds.
     """
 
     def __init__(self, period_ns):
@@ -37,8 +31,6 @@ class Ticker:
     def wait(self):
         """
         Sleep until the next pass is due.
-
-        :return float: Seconds since the previous pass (dt).
         """
         time.sleep(max(0, self._next - time.monotonic_ns()) / NS_PER_S)
         now = time.monotonic_ns()

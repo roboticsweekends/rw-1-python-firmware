@@ -70,10 +70,11 @@ def main():
         robot.close()
         raise SystemExit("This robot sends no bumper data: copy the guide 10 code to both boards.")
     recorder = Recorder(robot)
+    record = robot.on_samples      # the recorder's function: call it, then the watcher
     watcher = Watcher(args.threshold)
 
     def both(batch):
-        recorder._add(batch)
+        record(batch)
         watcher.samples(batch)
     robot.on_samples = both
 

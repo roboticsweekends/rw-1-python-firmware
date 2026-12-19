@@ -41,9 +41,6 @@ def _clamp(value, limit):
 class Wheels:
     """
     Both wheels' speed controllers, motors and encoders.
-
-    :param cfg: RobotConfig with the robot's settings.
-    :param str mode: Wheel controller, as MODE in guide 5: "open", "p" or "pi".
     """
 
     def __init__(self, cfg, mode="pi"):

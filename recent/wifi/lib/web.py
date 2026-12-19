@@ -46,7 +46,7 @@ TELEMETRY_FIELDS = (
     "gyro_status",            # bits: 1 read failed, 2 no gyro, 4 bias settling
     "temp_c",                 # gyro chip temperature, deg C
     "acc_x", "acc_y", "acc_z", # accelerometer, g, along the GY-521's axes (guide 10)
-    "bump_l", "bump_c", "bump_r",   # 1 while that bumper is pressed (guide 10)
+    "bump_l", "bump_c", "bump_r",   # 1 if pressed now or since the last sample (guide 10)
 )
 
 

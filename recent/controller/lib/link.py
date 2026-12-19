@@ -24,7 +24,8 @@ TARGETS_FORMAT = "<hh"
 # measured RPM, target RPM (0.01 RPM), motor duty (0.01 %),
 # gyro angle (0.0001 deg, bias not removed, wraps), gyro status, chip
 # temperature (0.01 deg C), and from guide 10 the accelerometer x, y, z
-# (0.001 g) and the bumpers pressed (bits: 1 left, 2 center, 4 right).
+# (0.001 g) and the bumpers pressed now or since the last frame (bits:
+# 1 left, 2 center, 4 right).
 # B = uint8.
 TELEMETRY_FORMAT = "<HiihhhhhhiBhhhhB"
 

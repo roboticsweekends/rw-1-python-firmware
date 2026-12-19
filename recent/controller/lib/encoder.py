@@ -9,15 +9,6 @@ import rotaryio
 class EncoderReader:
     """
     Read two quadrature encoders and compute the speed of each wheel in RPM.
-
-    :param pin_left_a: Left encoder channel A (e.g. ``board.GP1``).
-    :param pin_left_b: Left encoder channel B.
-    :param pin_right_a: Right encoder channel A.
-    :param pin_right_b: Right encoder channel B.
-    :param int ticks_per_rev: Encoder counts per wheel revolution.
-    :param float smoothing: 0 = raw speed, closer to 1 = smoother but slower to react.
-    :param int divisor: Encoder edges per count; 1 counts all four edges of each pulse cycle
-        (see ``rotaryio.IncrementalEncoder``).
     """
 
     def __init__(

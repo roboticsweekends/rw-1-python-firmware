@@ -38,10 +38,30 @@ def horizontal_g(row):
 
 def drive_until_bump(robot, speed, max_distance):
     """Drive straight until a bumper fires or max_distance is driven. Return the bumper names or ''."""
+    # Telemetry comes in batches. A short press can sit in the middle of a batch,
+    # so look at every sample, not only the newest one.
+    hits = []
+    record = robot.on_samples
+
+    def watch(samples):
+        if record:
+            record(samples)
+        for sample in samples:
+            if not hits and pressed(sample):
+                hits.append(pressed(sample))
+
+    robot.on_samples = watch
+    try:
+        return drive_loop(robot, speed, max_distance, hits)
+    finally:
+        robot.on_samples = record
+
+
+def drive_loop(robot, speed, max_distance, hits):
     while True:
         robot.check()
         s = robot.sample
-        hit = pressed(s)
+        hit = hits[0] if hits else ""
         if hit:
             robot.stop()               # the reaction we measure: STOP as soon as the PC sees the hit
             return hit
@@ -69,14 +89,14 @@ def report(rows):
             (still["t_s"] - fired["t_s"]) * 1000))
     print("The wheels drove {:.1f} cm after the switch fired.".format(moved * 100))
 
-    # The accelerometer: the biggest bump near the hit, and when it first passed BUMP_G
+    # The accelerometer within 0.3 s of the hit: the biggest bump, and when it first passed BUMP_G
     near = [r for r in rows if abs(r["t_s"] - fired["t_s"]) <= 0.3]
     peak = max(near, key=horizontal_g)
     print("Biggest acceleration within 0.3 s of the hit: {:.2f} g at {:+.0f} ms".format(
         horizontal_g(peak), (peak["t_s"] - fired["t_s"]) * 1000))
-    first = next((r for r in rows if horizontal_g(r) > BUMP_G), None)
+    first = next((r for r in near if horizontal_g(r) > BUMP_G), None)
     if first is None:
-        print("The accelerometer never passed {} g.".format(BUMP_G))
+        print("The accelerometer didn't pass {} g near the hit.".format(BUMP_G))
     else:
         print("The accelerometer first passed {} g at {:+.0f} ms from the switch.".format(
             BUMP_G, (first["t_s"] - fired["t_s"]) * 1000))
@@ -90,11 +110,14 @@ def main():
                         help="m: stop here if no bumper fires")
     parser.add_argument("--out", default=time.strftime("bump-test-%Y%m%d-%H%M%S.csv"))
     args = parser.parse_args()
+    if args.speed <= 0:
+        parser.error("--speed must be above 0: the bumpers are at the front")
 
     with Robot(args.host).connect() as robot:
         if "bump_l" not in robot.fields:
             raise SystemExit("This robot sends no bumper data: copy the guide 10 code to both boards.")
         recorder = Recorder(robot)
+        start = 0                  # first row of the drive: report() looks only from here
         try:
             robot.wait_for_sample()
             robot.reset_pose()
@@ -102,6 +125,7 @@ def main():
             if pressed(robot.sample):
                 raise SystemExit("A bumper is pressed already: move the robot back.")
             print("Driving at {} m/s...".format(args.speed))
+            start = len(recorder.rows)
             hit = drive_until_bump(robot, args.speed, args.max_distance)
             print("Hit: {}".format(hit) if hit else "No hit within {} m".format(args.max_distance))
             robot.wait_still(AFTER_S)
@@ -113,7 +137,7 @@ def main():
             robot.stop()
     recorder.save(args.out)
     fields = ["t_s"] + robot.fields
-    report([dict(zip(fields, row)) for row in recorder.rows])
+    report([dict(zip(fields, row)) for row in recorder.rows[start:]])
     print("Saved {} samples to {}".format(len(recorder.rows), args.out))
 
 

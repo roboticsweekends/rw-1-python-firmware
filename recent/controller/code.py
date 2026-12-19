@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """
 RW-1 controller board: hold the wheel speeds the Wi-Fi board asks for over
-the serial link, read the gyro and send back telemetry. Stops the motors when
+the serial link, read the gyro, the accelerometer and the bumper switches,
+and send back telemetry. Stops the motors when
 the link goes quiet. Runs lib/updater.py instead during a code update.
 """
 import time
@@ -10,6 +11,7 @@ import time
 import busio
 import microcontroller
 
+import bumpers
 import imu
 import link
 import pins
@@ -19,7 +21,7 @@ from config import RobotConfig
 from ticker import Ticker
 from wheels import Wheels
 
-FIRMWARE = "guide-9"
+FIRMWARE = "guide-10"
 NS_PER_MS = 1_000_000
 STATS_PERIOD_NS = 5_000_000_000    # report the longest pass every 5 s
 
@@ -99,6 +101,7 @@ def main():
     wheels = Wheels(cfg)
     gyro = imu.Gyro(cfg)
     gyro.start()
+    bumper = bumpers.Bumpers()
     ticker = Ticker(cfg.control_period_ms * NS_PER_MS)
 
     # Tell the Wi-Fi board we (re)started, so it reads our settings again
@@ -144,6 +147,9 @@ def main():
             # Control: measure, compare and correct, drive
             wheels.update(dt)
 
+            # Bumpers: the press and release events since the last pass
+            bumper.update()
+
             # Report
             passes += 1
             if passes >= cfg.telemetry_every:
@@ -155,7 +161,9 @@ def main():
                     wheels.rpm_left, wheels.rpm_right,
                     wheels.target_left, wheels.target_right,
                     duty_left, duty_right,
-                    gyro.angle, gyro.status, gyro.temperature))
+                    gyro.angle, gyro.status, gyro.temperature,
+                    gyro.accel_x, gyro.accel_y, gyro.accel_z,
+                    bumper.take_hits()))
 
             # Timing: the longest pass, reported every few seconds
             end = time.monotonic_ns()

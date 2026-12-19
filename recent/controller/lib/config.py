@@ -74,9 +74,6 @@ class RobotConfig:
     def set(self, attr, text):
         """
         Change one live setting.
-
-        :return str | None: An error code ("not_a_number", "out_of_range",
-            "not_live" or "unknown"), or None if the value was set.
         """
         for field in _FIELDS:
             if field[1] == attr:

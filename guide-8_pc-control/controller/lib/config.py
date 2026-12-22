@@ -13,7 +13,7 @@ import store
 # live=True: can be changed from the web page while the robot runs.
 _FIELDS = (
     ("ROBOT_MAX_RPM",         "max_rpm",         200.0,  float, 10.0, 1000.0, True),   # wheel RPM at full PWM
-    ("ROBOT_TICKS_PER_REV",   "ticks_per_rev",   1920,   int,   1,    100000, False),  # counts per wheel revolution
+    ("ROBOT_TICKS_PER_REV",   "ticks_per_rev",   1975,   int,   1,    100000, False),  # counts per wheel revolution
     ("ROBOT_ENCODER_DIVISOR", "encoder_divisor", 1,      int,   1,    4,      False),  # rotaryio divisor
     ("ROBOT_FF_LEFT",         "ff_left",         0.8,    float, 0.0,  2.0,    True),   # feedforward correction, left motor
     ("ROBOT_FF_RIGHT",        "ff_right",        0.8,    float, 0.0,  2.0,    True),   # feedforward correction, right motor

@@ -13,7 +13,7 @@ import os
 # RobotConfig gets one attribute per line: cfg.max_rpm, cfg.ticks_per_rev, ...
 _FIELDS = (
     ("ROBOT_MAX_RPM",         "max_rpm",         200.0,  float),  # wheel RPM at full PWM
-    ("ROBOT_TICKS_PER_REV",   "ticks_per_rev",   1920,   int),    # counts per wheel revolution
+    ("ROBOT_TICKS_PER_REV",   "ticks_per_rev",   1975,   int),    # counts per wheel revolution
     ("ROBOT_ENCODER_DIVISOR", "encoder_divisor", 1,      int),    # rotaryio divisor
     ("ROBOT_FF_LEFT",         "ff_left",         0.8,    float),  # feedforward correction, left motor
     ("ROBOT_FF_RIGHT",        "ff_right",        0.8,    float),  # feedforward correction, right motor

@@ -3,7 +3,7 @@
 
 # Encoder: counts per wheel revolution with the divisor below
 ROBOT_ENCODER_DIVISOR=1
-ROBOT_TICKS_PER_REV=1920
+ROBOT_TICKS_PER_REV=1975
 
 # Wheel RPM at full PWM (from pwm_to_speed.py)
 ROBOT_MAX_RPM="200.0"

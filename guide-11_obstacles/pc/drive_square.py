@@ -5,7 +5,7 @@ Drive a square and print how far each turn missed 90 degrees.
 
     python drive_square.py --side 1 --right --host 192.168.4.1
 
-To see how the turns ended before guide 11: --lag 0.1 --brake 0.7
+To see how the turns ended before guide 11: --lag 0.1 --brake 0.7 --heading encoder
 """
 import argparse
 import math

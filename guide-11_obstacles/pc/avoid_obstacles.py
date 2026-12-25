@@ -7,7 +7,7 @@ bumpers, the encoders and the gyro.
     python avoid_obstacles.py --side 1 --right --host 192.168.4.1
 
 At a hit the robot backs up, turns away from the bumper that was hit,
-drives past the obstacle and returns to the side of the square it was on.
+drives past the obstacle and goes on with the square.
 """
 import argparse
 import math
@@ -33,6 +33,10 @@ MAX_AIM = 35           # deg: the steepest way back to the line
 
 LEFT, RIGHT = 1, -1    # side of the robot; turning left is positive
 BUMPERS = (("bump_l", "left"), ("bump_c", "center"), ("bump_r", "right"))
+
+# Pass on the side away from the hit. For any other hit, such as the center
+# alone, --center decides
+PASS_ON = {"left": RIGHT, "left+center": RIGHT, "right": LEFT, "center+right": LEFT}
 
 
 def wrap(degrees):
@@ -161,7 +165,7 @@ class Navigator:
 
     def go_around(self, line, length, hit):
         """Pass the obstacle that was just hit. The robot ends beside the line."""
-        side = {"left": RIGHT, "right": LEFT}.get(hit, self.center_side)
+        side = PASS_ON.get(hit, self.center_side)
         start = line.position(self.robot.pose())[1]
         step = self.sidestep
         while True:

@@ -29,7 +29,8 @@ latest firmware.
 | [`guide-8_pc-control/`](guide-8_pc-control/) | 8 | PC control and code updates over Wi-Fi: Python scripts for the PC, Update tab | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
 | [`guide-9_imu/`](guide-9_imu/) | 9 | Gyroscope-accelerometer (GY-521): gyro, encoder and fused headings, slip flag, x and y, bias and scale calibration, level and line tests | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
 | [`guide-10_bumpers/`](guide-10_bumpers/) | 10 | Bumper switches: three switches read with `keypad`, bumpers and accelerometer in the telemetry, bumper check, bump test and hit watcher | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
-| [`recent/`](recent/) | latest | The final state of the firmware, currently the same as `guide-10_bumpers/` | |
+| [`guide-11_obstacles/`](guide-11_obstacles/) | 11 | Obstacles: bump stop on the controller board, more accurate turns, a square driven around obstacles | [Link](https://www.patreon.com/cw/RoboticsWeekends/posts) |
+| [`recent/`](recent/) | latest | The final state of the firmware, currently the same as `guide-11_obstacles/` | |
 
 - `guide-N_<topic>/` folders hold the code developed in guide N. They are
   snapshots: they don't change when later guides add new features.

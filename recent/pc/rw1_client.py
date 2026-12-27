@@ -9,7 +9,7 @@ robot finder.
 
     with Robot("rw-1.local").connect() as robot:
         robot.drive_distance(0.5)
-        robot.turn_angle(90, heading="fused")   # the turn measured by the gyro
+        robot.turn_angle(90)
 """
 import base64
 import csv
@@ -32,8 +32,9 @@ V = 0.2            # m/s on the straights
 W = 1.2            # rad/s in the turns
 V_MIN = 0.03       # slowest speeds near the end, so the robot still gets there
 W_MIN = 0.2
-BRAKE = 0.7        # brake with 70 % of the robot's acceleration limits
-LAG = 0.1          # s: how old the telemetry can be when it arrives
+BRAKE = 0.4        # brake with 40 % of the robot's acceleration limits
+LAG = 0.2          # s: brake this much ahead. The telemetry is up to 0.1 s old
+                   # and the wheels follow a command about 0.08 s late
 K_HEADING = 3.0    # rad/s of correction per rad of heading error
 
 # Bits of the gyro_status telemetry field
@@ -266,6 +267,19 @@ class Robot:
         if self.errors:
             raise RobotError("the robot refused: " + self.errors[-1])
 
+    def time_limit(self, size, speed, top_speed, brake):
+        """
+        When a move must have ended (for check_time()): 3 s plus three times
+        what it needs at a speed the robot can reach, with the braking.
+        """
+        speed = min(speed, top_speed)
+        return time.monotonic() + 3 + 3 * (size / speed + speed / brake)
+
+    def check_time(self, limit):
+        """Raise RobotError if a move takes too long: something blocks the robot."""
+        if time.monotonic() > limit:
+            raise RobotError("the move doesn't end: is the robot blocked?")
+
     def wait_still(self, seconds=0.4):
         """Ask for 0 for a moment, so the robot comes to rest before the next move."""
         end = time.monotonic() + seconds
@@ -273,7 +287,7 @@ class Robot:
             self.drive(0, 0)
             time.sleep(DRIVE_PERIOD_S)
 
-    def drive_distance(self, length, v=V, odo=None, heading="encoder"):
+    def drive_distance(self, length, v=V, odo=None, heading="fused"):
         """
         Drive straight for `length` metres (negative = backwards), using the
         wheel encoders for the distance and `heading` ("encoder", "gyro" or
@@ -283,7 +297,9 @@ class Robot:
         odo = odo or Odometry(self, heading)
         sign = 1 if length >= 0 else -1
         start = odo.counts()
+        limit = self.time_limit(abs(length), v, self.limits["v_max"], odo.accel)
         while True:
+            self.check_time(limit)
             dist, heading = odo.since(start, LAG)
             left = abs(length) - sign * dist
             if left <= 0:
@@ -295,7 +311,7 @@ class Robot:
         self.wait_still()
         return odo.since(start)
 
-    def turn_angle(self, degrees, w=W, odo=None, heading="encoder"):
+    def turn_angle(self, degrees, w=W, odo=None, heading="fused"):
         """
         Turn on the spot by `degrees` (positive = left) and come to rest.
         `heading` measures the turn: "encoder" (the wheel counts), "gyro" or
@@ -305,7 +321,9 @@ class Robot:
         angle = math.radians(degrees)
         sign = 1 if angle >= 0 else -1
         start = odo.counts()
+        limit = self.time_limit(abs(angle), w, self.limits["w_max"], odo.ang_accel)
         while True:
+            self.check_time(limit)
             _, turned = odo.since(start, LAG)
             left = abs(angle) - sign * turned
             if left <= 0:
@@ -399,7 +417,7 @@ class Odometry:
     :param str heading: "encoder", "gyro" or "fused".
     """
 
-    def __init__(self, robot, heading="encoder"):
+    def __init__(self, robot, heading="fused"):
         if heading not in HEADINGS:
             raise ValueError("heading must be one of " + ", ".join(HEADINGS))
         self.heading = heading
@@ -423,7 +441,7 @@ class Odometry:
         """
         (distance m, turn rad) since the start mark. With ahead > 0, also
         what the robot drives in the next `ahead` seconds at its measured
-        speed (telemetry arrives up to 0.1 s late).
+        speed (see LAG).
         """
         s = self.robot.sample
         s_l = (s["pos_l"] - start[0]) * self.m_per_tick
@@ -431,8 +449,11 @@ class Odometry:
         distance = (s_l + s_r) / 2 + s["v"] * ahead
         if self.heading == "encoder":
             return distance, (s_r - s_l) / self.track + s["w"] * ahead
-        now = self.counts()[2]
-        return distance, math.radians(now - start[2] + s["gyro_rate"] * ahead)
+        turn = math.radians(s[HEADINGS[self.heading]] - start[2])
+        # While gyro_status isn't 0 (no gyro, a failed read, no bias yet), the
+        # robot's headings follow the encoders, so look ahead with their rate
+        rate = s["w"] if s["gyro_status"] else math.radians(s["gyro_rate"])
+        return distance, turn + rate * ahead
 
 
 class Recorder:

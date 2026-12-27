@@ -552,9 +552,11 @@ const LABELS = {
   bias_spread: ["Bias window: largest spread", "°/s"], bias_tau: ["Bias correction while driving", "s"],
   heading_hold: ["Heading hold (1 = on)", ""], heading_kp: ["Heading hold gain", "rad/s per rad"],
   gyro_range: ["Gyro range", "°/s"], gyro_filter: ["Gyro filter (3 = 42 Hz, 4 = 20 Hz)", ""],
+  bump_stop: ["Bump stop (1 = on)", ""],
 };
 const CTRL_RANGE = {max_rpm: [10, 1000], ff_left: [0, 2], ff_right: [0, 2], pid_kp: [0, 20], pid_ki: [0, 100],
-  telemetry_every: [1, 10], link_timeout: [0.05, 5], gyro_range: [250, 2000], gyro_filter: [0, 6]};
+  telemetry_every: [1, 10], link_timeout: [0.05, 5], gyro_range: [250, 2000], gyro_filter: [0, 6],
+  bump_stop: [0, 1]};
 const ORDER = Object.keys(LABELS);
 let params = null;
 

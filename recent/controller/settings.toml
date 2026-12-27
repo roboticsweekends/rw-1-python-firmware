@@ -40,3 +40,7 @@ GYRO_RANGE=500
 # is the safe start; 42 Hz halves the delay but lets more
 # vibration through. On our test robot 20 Hz was quietest.
 GYRO_FILTER=4
+
+# Bump stop (guide 11): 1 = the wheels stop as soon as a bumper is hit
+# while driving forward, 0 = off
+BUMP_STOP=1

@@ -25,6 +25,7 @@ _FIELDS = (
     ("LINK_TIMEOUT",          "link_timeout",    0.3,    float, 0.05, 5.0,    True),   # stop if no targets for this long, s
     ("GYRO_RANGE",            "gyro_range",      500,    int,   250,  2000,   True),   # deg/s: 250, 500, 1000 or 2000
     ("GYRO_FILTER",           "gyro_filter",     4,      int,   0,    6,      True),   # low-pass setting: 4 = 20 Hz, 3 = 42 Hz
+    ("BUMP_STOP",             "bump_stop",       1,      int,   0,    1,      True),   # 1 = stop the wheels at a hit
 )
 
 

@@ -42,7 +42,8 @@ Current folders:
 | `guide-8_pc-control/` | 8 | PC scripts (`pc/`), code updates over Wi-Fi (`boot.py`, Update tab) |
 | `guide-9_imu/` | 9 | GY-521 gyro (`lib/imu.py`), heading filter and pose on the Wi-Fi board, gyro PC scripts |
 | `guide-10_bumpers/` | 10 | Bumper switches (`lib/bumpers.py`, GP26-GP28), accelerometer and bumpers in the telemetry, bump test PC scripts |
-| `recent/` | latest | Same code as `guide-10_bumpers/` |
+| `guide-11_obstacles/` | 11 | Bump stop on the controller board (`lib/bump_stop.py`), earlier braking in the PC moves, square with obstacles |
+| `recent/` | latest | Same code as `guide-11_obstacles/` |
 
 Guides that only cover mechanics or electronics have no folder.
 

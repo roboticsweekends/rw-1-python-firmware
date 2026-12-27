@@ -14,6 +14,9 @@ obstacle while it drives a square. No new hardware.
 - `pc/drive_square.py`: drives a square and prints how far each turn missed.
 - `pc/avoid_obstacles.py`: drives a square around the obstacles on it.
 
+`pc/bump_test.py` is the bump test from guide 10, to measure again how far RW-1
+drives after a hit.
+
 | Folder | Goes to |
 |---|---|
 | `controller/` | the controller board's CIRCUITPY drive |

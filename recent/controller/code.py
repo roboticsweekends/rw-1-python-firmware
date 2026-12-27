@@ -3,7 +3,7 @@
 """
 RW-1 controller board: hold the wheel speeds the Wi-Fi board asks for over
 the serial link, read the gyro, the accelerometer and the bumper switches,
-and send back telemetry. Stops the motors when
+and send back telemetry. Stops the wheels at a hit (guide 11) and when
 the link goes quiet. Runs lib/updater.py instead during a code update.
 """
 import time
@@ -17,11 +17,12 @@ import link
 import pins
 import updater
 import updates
+from bump_stop import BumpStop
 from config import RobotConfig
 from ticker import Ticker
 from wheels import Wheels
 
-FIRMWARE = "guide-10"
+FIRMWARE = "guide-11"
 NS_PER_MS = 1_000_000
 STATS_PERIOD_NS = 5_000_000_000    # report the longest pass every 5 s
 
@@ -102,6 +103,7 @@ def main():
     gyro = imu.Gyro(cfg)
     gyro.start()
     bumper = bumpers.Bumpers()
+    bump_stop = BumpStop()
     ticker = Ticker(cfg.control_period_ms * NS_PER_MS)
 
     # Tell the Wi-Fi board we (re)started, so it reads our settings again
@@ -109,6 +111,7 @@ def main():
 
     last_targets = time.monotonic_ns()
     stopped = True            # no targets yet: motors off
+    want_left = want_right = 0.0   # newest wheel targets from the Wi-Fi board, RPM
     passes = 0
     pass_max = 0              # longest pass since the last stats report, ns
     next_stats = last_targets + STATS_PERIOD_NS
@@ -125,12 +128,12 @@ def main():
                     break
                 ftype, payload = frame
                 if ftype == link.TARGETS:
-                    left, right = link.unpack_targets(payload)
-                    wheels.set_targets(left, right)
+                    want_left, want_right = link.unpack_targets(payload)
                     last_targets = start
                     stopped = False
                 elif ftype == link.STOP:
                     wheels.stop()
+                    want_left = want_right = 0.0
                     stopped = True
                 elif ftype == link.TEXT:
                     handle_text(link.unpack_text(payload), cfg, wheels, gyro, lnk)
@@ -138,17 +141,25 @@ def main():
             # Watchdog: the Wi-Fi board went quiet, stop the motors
             if not stopped and start - last_targets > cfg.link_timeout * 1e9:
                 wheels.stop()
+                want_left = want_right = 0.0
                 stopped = True
                 lnk.send_text({"cmd": "event", "name": "timeout"})
+
+            # Bumpers: the press and release events since the last pass
+            bumper.update()
+
+            # Bump stop: a hit holds the wheels right here, in this pass
+            held = bump_stop.check(bumper.state | bumper.hits, want_left, want_right)
+            if held and cfg.bump_stop:
+                wheels.set_targets(0, 0)
+            else:
+                wheels.set_targets(want_left, want_right)
 
             # Gyro: right before the encoders, so both measure the same moment
             gyro.read()
 
             # Control: measure, compare and correct, drive
             wheels.update(dt)
-
-            # Bumpers: the press and release events since the last pass
-            bumper.update()
 
             # Report
             passes += 1

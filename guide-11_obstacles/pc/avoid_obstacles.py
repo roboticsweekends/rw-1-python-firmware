@@ -46,12 +46,13 @@ def wrap(degrees):
 
 class HitWatcher:
     """
-    Remembers the first bumper hit since clear(). Telemetry comes in batches,
-    and a short hit can sit in the middle of one, so it looks at every sample.
+    Remembers every bumper pressed since clear(): two bumpers hit together
+    rarely close in the same sample. Telemetry comes in batches, and a short
+    hit can sit in the middle of one, so it looks at every sample.
     """
 
     def __init__(self, robot):
-        self.hit = ""
+        self._pressed = set()
         self._next = robot.on_samples      # the recorder, if there is one
         robot.on_samples = self._watch
 
@@ -59,12 +60,17 @@ class HitWatcher:
         if self._next:
             self._next(samples)
         for sample in samples:
-            names = [name for field, name in BUMPERS if sample[field]]
-            if names and not self.hit:
-                self.hit = "+".join(names)
+            for field, name in BUMPERS:
+                if sample[field]:
+                    self._pressed.add(name)
+
+    @property
+    def hit(self):
+        """The bumpers pressed since clear(), such as "left+center", or ""."""
+        return "+".join(name for _, name in BUMPERS if name in self._pressed)
 
     def clear(self):
-        self.hit = ""
+        self._pressed = set()
 
 
 class Line:
@@ -113,19 +119,16 @@ class Navigator:
         """
         robot = self.robot
         self.watcher.clear()
-        while True:
+        to_go = max(0.0, length - line.position(robot.pose())[0])
+        limit = robot.time_limit(to_go, SPEED, robot.limits["v_max"], self.odo.accel)
+        while not self.watcher.hit:
             robot.check()
-            if self.watcher.hit:
-                robot.stop()
-                robot.wait_still()
-                self.hits += 1
-                return self.watcher.hit
+            robot.check_time(limit)
             pose = robot.pose()
             along, offset = line.position(pose)
             left = length - along - robot.sample["v"] * rw1_client.LAG
             if left <= 0:
-                robot.wait_still()
-                return ""
+                break
             # Aim back at the line: the farther beside it, the steeper
             aim = -math.degrees(K_OFFSET * offset)
             aim = max(-MAX_AIM, min(MAX_AIM, aim))
@@ -133,6 +136,14 @@ class Navigator:
             speed = max(rw1_client.V_MIN, min(SPEED, math.sqrt(2 * self.odo.accel * left)))
             robot.drive(speed, K_HEADING * error)
             time.sleep(DRIVE_PERIOD_S)
+        # Come to rest, and only then look which bumpers were hit: a second one
+        # can follow the first, and a hit can come while the robot slows down.
+        # No robot.stop() here: it could end a STOP pressed on the web page
+        robot.wait_still()
+        robot.check()
+        if self.watcher.hit:
+            self.hits += 1
+        return self.watcher.hit
 
     def turn_to(self, heading):
         """Turn on the spot to a heading. Errors of earlier turns don't add up."""
@@ -153,6 +164,7 @@ class Navigator:
             self.turn_to(heading)
             if self.straight_on(heading, distance):
                 print("  hit something on the way to the start")
+                self.robot.drive_distance(-BACK_UP, odo=self.odo)   # room to turn
 
     def follow_side(self, line, length):
         """Follow one side of the square to its end, around every obstacle on it."""

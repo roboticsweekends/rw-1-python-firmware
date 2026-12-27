@@ -34,7 +34,8 @@ def main():
         recorder = Recorder(robot)
         angle = -90 if args.right else 90
         try:
-            robot.wait_for_gyro()
+            if args.heading != "encoder":
+                robot.wait_for_gyro()
             robot.reset_pose()
             time.sleep(0.3)
             odo = Odometry(robot, args.heading)

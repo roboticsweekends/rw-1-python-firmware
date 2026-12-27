@@ -267,6 +267,14 @@ class Robot:
         if self.errors:
             raise RobotError("the robot refused: " + self.errors[-1])
 
+    def time_limit(self, size, speed, top_speed, brake):
+        """
+        When a move must have ended (for check_time()): 3 s plus three times
+        what it needs at a speed the robot can reach, with the braking.
+        """
+        speed = min(speed, top_speed)
+        return time.monotonic() + 3 + 3 * (size / speed + speed / brake)
+
     def check_time(self, limit):
         """Raise RobotError if a move takes too long: something blocks the robot."""
         if time.monotonic() > limit:
@@ -289,7 +297,7 @@ class Robot:
         odo = odo or Odometry(self, heading)
         sign = 1 if length >= 0 else -1
         start = odo.counts()
-        limit = time.monotonic() + 3 + 3 * abs(length) / v
+        limit = self.time_limit(abs(length), v, self.limits["v_max"], odo.accel)
         while True:
             self.check_time(limit)
             dist, heading = odo.since(start, LAG)
@@ -313,7 +321,7 @@ class Robot:
         angle = math.radians(degrees)
         sign = 1 if angle >= 0 else -1
         start = odo.counts()
-        limit = time.monotonic() + 3 + 3 * abs(angle) / w
+        limit = self.time_limit(abs(angle), w, self.limits["w_max"], odo.ang_accel)
         while True:
             self.check_time(limit)
             _, turned = odo.since(start, LAG)
@@ -441,8 +449,11 @@ class Odometry:
         distance = (s_l + s_r) / 2 + s["v"] * ahead
         if self.heading == "encoder":
             return distance, (s_r - s_l) / self.track + s["w"] * ahead
-        now = self.counts()[2]
-        return distance, math.radians(now - start[2] + s["gyro_rate"] * ahead)
+        turn = math.radians(s[HEADINGS[self.heading]] - start[2])
+        # While gyro_status isn't 0 (no gyro, a failed read, no bias yet), the
+        # robot's headings follow the encoders, so look ahead with their rate
+        rate = s["w"] if s["gyro_status"] else math.radians(s["gyro_rate"])
+        return distance, turn + rate * ahead
 
 
 class Recorder:
